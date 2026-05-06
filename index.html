@@ -1,224 +1,1356 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tic Tac Toe</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulse – Music Streaming</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* ── RESET ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-        body {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            color: #fff;
-        }
+    /* ── DESIGN TOKENS ─────────────────────────────────── */
+    :root {
+      --bg-primary:   #06070B;
+      --bg-secondary: #0D0F1A;
+      --bg-elevated:  #11131E;
+      --bg-card:      #141720;
+      --bg-glass:     rgba(13, 15, 26, 0.80);
 
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 0.5rem;
-            letter-spacing: 0.1em;
-        }
+      --purple:       #7C3AED;
+      --purple-light: #A78BFA;
+      --purple-glow:  rgba(124, 58, 237, 0.35);
+      --blue:         #2563EB;
+      --blue-light:   #60A5FA;
+      --pink:         #DB2777;
+      --pink-light:   #F472B6;
+      --cyan:         #0891B2;
+      --cyan-light:   #22D3EE;
+      --orange:       #D97706;
+      --orange-light: #FBBF24;
+      --green:        #059669;
+      --green-light:  #34D399;
+      --red:          #DC2626;
 
-        .status {
-            font-size: 1.3rem;
-            margin-bottom: 1.5rem;
-            min-height: 2rem;
-            color: #a78bfa;
-            font-weight: 600;
-        }
+      --text-1: #F1F5F9;
+      --text-2: #8892AA;
+      --text-3: #4A5568;
+      --text-accent: #A78BFA;
 
-        .board {
-            display: grid;
-            grid-template-columns: repeat(3, 110px);
-            grid-template-rows: repeat(3, 110px);
-            gap: 8px;
-        }
+      --border: rgba(255,255,255,0.06);
+      --border-md: rgba(255,255,255,0.10);
 
-        .cell {
-            width: 110px;
-            height: 110px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 2px solid rgba(255, 255, 255, 0.15);
-            border-radius: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.15s, border-color 0.2s;
-            user-select: none;
-        }
+      --sidebar-w: 228px;
+      --right-w:   308px;
+      --topbar-h:  68px;
+      --player-h:  88px;
 
-        .cell:hover:not(.taken) {
-            background: rgba(255, 255, 255, 0.15);
-            transform: scale(1.05);
-            border-color: #a78bfa;
-        }
+      --r-sm:  8px;
+      --r-md:  12px;
+      --r-lg:  16px;
+      --r-xl:  20px;
+      --r-2xl: 24px;
+      --r-full: 9999px;
 
-        .cell.taken {
-            cursor: default;
-        }
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --t: 0.18s var(--ease);
+      --font: 'Inter', -apple-system, 'SF Pro Display', 'SF Pro Text', sans-serif;
+    }
 
-        .cell.x {
-            color: #f472b6;
-            text-shadow: 0 0 20px rgba(244, 114, 182, 0.5);
-        }
+    html, body { width:100%; height:100%; overflow:hidden; }
 
-        .cell.o {
-            color: #38bdf8;
-            text-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
-        }
+    body {
+      font-family: var(--font);
+      background: var(--bg-primary);
+      color: var(--text-1);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
 
-        .cell.win {
-            background: rgba(167, 139, 250, 0.25);
-            border-color: #a78bfa;
-            animation: pulse 0.6s ease-in-out infinite alternate;
-        }
+    /* ── SCROLLBAR ──────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.10); border-radius: 4px; }
+    * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.10) transparent; }
 
-        @keyframes pulse {
-            to { transform: scale(1.08); }
-        }
+    /* ── APP GRID ───────────────────────────────────────── */
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr var(--right-w);
+      grid-template-rows: 1fr var(--player-h);
+      height: 100vh;
+    }
 
-        .scoreboard {
-            display: flex;
-            gap: 2.5rem;
-            margin-bottom: 1.5rem;
-            font-size: 1.1rem;
-        }
+    /* ══════════════════════════════════════════════════════
+       LEFT SIDEBAR
+    ══════════════════════════════════════════════════════ */
+    .sidebar {
+      grid-row: 1;
+      grid-column: 1;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 26px 14px 20px;
+      overflow-y: auto;
+      scrollbar-width: none;
+      position: relative;
+    }
+    .sidebar::-webkit-scrollbar { display: none; }
+    .sidebar::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 15% 35%, rgba(124,58,237,0.09) 0%, transparent 65%);
+      pointer-events: none;
+    }
 
-        .scoreboard span {
-            padding: 0.4rem 1.2rem;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.07);
-        }
+    /* Logo */
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 10px; margin-bottom: 34px;
+    }
+    .logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, #7C3AED, #2563EB);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 18px rgba(124,58,237,0.55);
+      flex-shrink: 0;
+    }
+    .logo-text { font-size: 19px; font-weight: 800; letter-spacing: -.5px; }
 
-        .scoreboard .x-score { color: #f472b6; }
-        .scoreboard .o-score { color: #38bdf8; }
-        .scoreboard .draw-score { color: #94a3b8; }
+    /* Nav item */
+    .nav-item {
+      display: flex; align-items: center; gap: 11px;
+      padding: 9px 12px;
+      border-radius: var(--r-lg);
+      cursor: pointer;
+      transition: var(--t);
+      color: var(--text-2);
+      font-size: 13.5px; font-weight: 500;
+      text-decoration: none;
+      margin-bottom: 2px;
+      position: relative;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text-1); }
+    .nav-item.active {
+      background: rgba(124,58,237,0.18);
+      color: var(--text-1);
+      box-shadow: 0 0 22px rgba(124,58,237,0.12), inset 0 0 18px rgba(124,58,237,0.04);
+    }
+    .nav-item.active::before {
+      content: '';
+      position: absolute; left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 3px; height: 55%;
+      background: var(--purple-light);
+      border-radius: 0 3px 3px 0;
+      box-shadow: 0 0 8px var(--purple-light);
+    }
+    .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
 
-        .restart-btn {
-            margin-top: 2rem;
-            padding: 0.75rem 2.5rem;
-            font-size: 1rem;
-            font-weight: 600;
-            border: none;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #a78bfa, #7c3aed);
-            color: #fff;
-            cursor: pointer;
-            transition: transform 0.15s, box-shadow 0.2s;
-            letter-spacing: 0.05em;
-        }
+    /* Playlists section */
+    .section-label {
+      font-size: 10.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1.6px;
+      color: var(--text-3);
+      padding: 0 12px; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .section-label button {
+      background: none; border: none;
+      color: var(--text-3); cursor: pointer;
+      padding: 2px; display: flex;
+      transition: var(--t);
+    }
+    .section-label button:hover { color: var(--text-1); }
 
-        .restart-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.4);
-        }
-    </style>
+    .playlist-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 12px;
+      border-radius: var(--r-md);
+      cursor: pointer; transition: var(--t); margin-bottom: 1px;
+    }
+    .playlist-item:hover { background: rgba(255,255,255,0.04); }
+    .playlist-thumb {
+      width: 36px; height: 36px;
+      border-radius: var(--r-sm); flex-shrink: 0;
+    }
+    .playlist-name { font-size: 13px; font-weight: 500; color: var(--text-2); }
+    .playlist-count { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+    /* Nav section spacing */
+    .nav-main { margin-bottom: 28px; }
+    .playlists-section { flex: 1; }
+
+    /* Install button */
+    .install-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 14px;
+      border-radius: var(--r-lg);
+      border: 1px solid var(--border-md);
+      background: rgba(255,255,255,0.02);
+      cursor: pointer;
+      font-size: 13px; font-weight: 500;
+      color: var(--text-2);
+      transition: var(--t); margin-top: 12px;
+    }
+    .install-btn:hover { background: rgba(255,255,255,0.055); color: var(--text-1); }
+    .install-btn svg { width: 15px; height: 15px; }
+
+    /* ══════════════════════════════════════════════════════
+       MAIN AREA
+    ══════════════════════════════════════════════════════ */
+    .main-area {
+      grid-row: 1; grid-column: 2;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── TOP BAR ─────────────────────────────────────────── */
+    .topbar {
+      height: var(--topbar-h); flex-shrink: 0;
+      background: var(--bg-glass);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      padding: 0 26px; gap: 14px;
+      position: sticky; top: 0; z-index: 60;
+    }
+    .search-wrap { flex: 1; max-width: 460px; position: relative; }
+    .search-input {
+      width: 100%;
+      background: rgba(255,255,255,0.055);
+      border: 1px solid var(--border-md);
+      border-radius: var(--r-full);
+      padding: 10px 16px 10px 40px;
+      font-size: 13.5px; font-family: var(--font);
+      color: var(--text-1); outline: none;
+      transition: var(--t);
+    }
+    .search-input::placeholder { color: var(--text-3); }
+    .search-input:focus {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(124,58,237,0.45);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.14);
+    }
+    .search-icon {
+      position: absolute; left: 13px; top: 50%;
+      transform: translateY(-50%); color: var(--text-3);
+      pointer-events: none;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: var(--r-full);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text-2); transition: var(--t);
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.09); color: var(--text-1); }
+    .user-pill {
+      display: flex; align-items: center; gap: 9px;
+      padding: 5px 12px 5px 5px;
+      border-radius: var(--r-full);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      cursor: pointer; transition: var(--t);
+    }
+    .user-pill:hover { background: rgba(255,255,255,0.09); }
+    .avatar {
+      width: 27px; height: 27px; border-radius: var(--r-full);
+      background: linear-gradient(135deg,#7C3AED,#2563EB);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800;
+    }
+    .user-name { font-size: 13px; font-weight: 600; }
+    .chevron { color: var(--text-3); }
+
+    /* ── MAIN CONTENT ────────────────────────────────────── */
+    .content {
+      flex: 1; overflow-y: auto;
+      padding: 30px 26px 24px;
+    }
+
+    /* Hero */
+    .hero-title {
+      font-size: 44px; font-weight: 800;
+      letter-spacing: -1.6px; line-height: 1.05;
+      margin-bottom: 22px;
+      background: linear-gradient(140deg,#F1F5F9 30%,#64748B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Mood pills */
+    .mood-row { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 38px; }
+    .mood-pill {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 15px;
+      border-radius: var(--r-full);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border-md);
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: var(--t);
+      color: var(--text-2);
+      user-select: none;
+    }
+    .mood-pill:hover { background: rgba(255,255,255,0.09); color: var(--text-1); transform: translateY(-1px); }
+    .mood-icon {
+      width: 19px; height: 19px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; flex-shrink: 0;
+    }
+    /* Mood active states */
+    .pill-chill  .mood-icon { background: rgba(34,211,238,.18); color: var(--cyan-light); }
+    .pill-chill.active  { border-color: rgba(34,211,238,.35); color: var(--cyan-light); background: rgba(34,211,238,.09); }
+    .pill-work   .mood-icon { background: rgba(251,191,36,.18); color: var(--orange-light); }
+    .pill-work.active   { border-color: rgba(251,191,36,.35); color: var(--orange-light); background: rgba(251,191,36,.09); }
+    .pill-party  .mood-icon { background: rgba(244,114,182,.18); color: var(--pink-light); }
+    .pill-party.active  { border-color: rgba(244,114,182,.35); color: var(--pink-light); background: rgba(244,114,182,.09); }
+    .pill-focus  .mood-icon { background: rgba(96,165,250,.18); color: var(--blue-light); }
+    .pill-focus.active  { border-color: rgba(96,165,250,.35); color: var(--blue-light); background: rgba(96,165,250,.09); }
+    .pill-romance.mood-icon { background: rgba(252,165,165,.18); color: #FCA5A5; }
+    .pill-romance .mood-icon { background: rgba(252,165,165,.18); color: #FCA5A5; }
+    .pill-romance.active { border-color: rgba(252,165,165,.35); color: #FCA5A5; background: rgba(252,165,165,.09); }
+    .pill-happy  .mood-icon { background: rgba(250,204,21,.18); color: #FDE047; }
+    .pill-happy.active  { border-color: rgba(250,204,21,.35); color: #FDE047; background: rgba(250,204,21,.09); }
+    .pill-sad    .mood-icon { background: rgba(167,139,250,.18); color: var(--purple-light); }
+    .pill-sad.active    { border-color: rgba(167,139,250,.35); color: var(--purple-light); background: rgba(167,139,250,.09); }
+
+    /* Section header */
+    .sec-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 15px;
+    }
+    .sec-title { font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
+    .see-all {
+      font-size: 12.5px; font-weight: 600;
+      color: var(--text-accent); cursor: pointer; transition: var(--t);
+    }
+    .see-all:hover { color: var(--text-1); }
+
+    /* ── MADE FOR YOU ─────────────────────────────────────── */
+    .mix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px; margin-bottom: 38px;
+    }
+    .mix-card {
+      border-radius: var(--r-xl);
+      overflow: hidden; cursor: pointer;
+      position: relative; aspect-ratio: 1;
+      transition: transform var(--t), box-shadow var(--t);
+      transform: translateZ(0);
+    }
+    .mix-card:hover { transform: translateY(-5px) scale(1.02); }
+    .mix-card:hover .mix-glow { opacity: 1; }
+    .mix-art { position: absolute; inset: 0; }
+    .mix-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.15) 55%, transparent 100%);
+    }
+    .mix-body {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 18px; z-index: 2;
+    }
+    .mix-title { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+    .mix-desc { font-size: 11.5px; color: rgba(255,255,255,.6); line-height: 1.5; }
+    .mix-glow {
+      position: absolute; inset: -3px;
+      border-radius: calc(var(--r-xl) + 3px);
+      opacity: 0; transition: var(--t); z-index: -1;
+    }
+
+    /* ── RECENTLY PLAYED ──────────────────────────────────── */
+    .album-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px; margin-bottom: 38px;
+    }
+    .album-card { cursor: pointer; }
+    .album-art {
+      width: 100%; aspect-ratio: 1;
+      border-radius: var(--r-lg);
+      position: relative; overflow: hidden;
+      margin-bottom: 10px;
+      transition: transform var(--t), box-shadow var(--t);
+    }
+    .album-art:hover { transform: translateY(-3px); box-shadow: 0 10px 34px rgba(0,0,0,.55); }
+    .album-art:hover .play-overlay { opacity: 1; }
+    .play-overlay {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,.42);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: var(--t);
+    }
+    .play-circle {
+      width: 42px; height: 42px;
+      background: var(--purple-light);
+      border-radius: var(--r-full);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 26px rgba(124,58,237,.65);
+      transition: transform var(--t);
+    }
+    .album-art:hover .play-circle { transform: scale(1.08); }
+    .album-title-text {
+      font-size: 13px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .album-artist-text { font-size: 12px; color: var(--text-2); margin-top: 3px; }
+
+    /* ── FEATURED PLAYLISTS ───────────────────────────────── */
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px; margin-bottom: 24px;
+    }
+    .feat-card {
+      border-radius: var(--r-xl);
+      overflow: hidden; cursor: pointer;
+      aspect-ratio: 16/10; position: relative;
+      transition: transform var(--t), box-shadow var(--t);
+    }
+    .feat-card:hover { transform: translateY(-4px); }
+    .feat-card::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.15) 100%);
+    }
+    .feat-body {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 14px; z-index: 2;
+    }
+    .feat-name { font-size: 15px; font-weight: 700; }
+
+    /* ══════════════════════════════════════════════════════
+       RIGHT SIDEBAR
+    ══════════════════════════════════════════════════════ */
+    .right-sidebar {
+      grid-row: 1; grid-column: 3;
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      overflow-y: auto; scrollbar-width: none;
+      position: relative;
+    }
+    .right-sidebar::-webkit-scrollbar { display: none; }
+    .right-sidebar::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 85% 15%, rgba(219,39,119,.07) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* Radar hero */
+    .radar-hero {
+      margin: 16px; border-radius: var(--r-xl);
+      overflow: hidden; position: relative;
+      height: 192px; flex-shrink: 0;
+    }
+    .radar-art { position: absolute; inset: 0; }
+    .radar-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(160deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.15) 100%);
+    }
+    .radar-body {
+      position: relative; z-index: 2;
+      padding: 20px;
+    }
+    .radar-title { font-size: 22px; font-weight: 800; letter-spacing: -.5px; line-height: 1.2; }
+    .radar-desc { font-size: 12px; color: rgba(255,255,255,.6); margin-top: 7px; line-height: 1.6; max-width: 185px; }
+
+    /* Track list */
+    .radar-tracks { padding: 4px 14px 14px; flex: 1; }
+    .radar-track {
+      display: flex; align-items: center; gap: 11px;
+      padding: 9px 10px; border-radius: var(--r-md);
+      cursor: pointer; transition: var(--t);
+    }
+    .radar-track:hover { background: rgba(255,255,255,.04); }
+    .track-thumb {
+      width: 38px; height: 38px;
+      border-radius: var(--r-sm); flex-shrink: 0;
+      overflow: hidden;
+    }
+    .track-info { flex: 1; min-width: 0; }
+    .track-name {
+      font-size: 13px; font-weight: 600;
+      color: var(--text-1);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .track-artist { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+    .track-actions { display: flex; align-items: center; gap: 4px; }
+    .tact-btn {
+      width: 27px; height: 27px;
+      border-radius: var(--r-full);
+      display: flex; align-items: center; justify-content: center;
+      background: none; border: none; cursor: pointer;
+      color: var(--text-3); transition: var(--t);
+    }
+    .tact-btn:hover { background: rgba(255,255,255,.07); color: var(--text-1); }
+    .explicit {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 13px; height: 13px;
+      background: rgba(255,255,255,.22); border-radius: 3px;
+      font-size: 8px; font-weight: 800; color: rgba(255,255,255,.7);
+      flex-shrink: 0;
+    }
+    .view-playlist {
+      margin: 0 14px 16px;
+      padding: 11px 16px; border-radius: var(--r-lg);
+      border: 1px solid rgba(124,58,237,.3);
+      background: rgba(124,58,237,.10);
+      color: var(--text-accent); font-size: 13px; font-weight: 700;
+      cursor: pointer; text-align: center; transition: var(--t);
+    }
+    .view-playlist:hover { background: rgba(124,58,237,.22); color: var(--text-1); }
+
+    /* ══════════════════════════════════════════════════════
+       BOTTOM PLAYER
+    ══════════════════════════════════════════════════════ */
+    .player {
+      grid-row: 2; grid-column: 1 / -1;
+      height: var(--player-h);
+      background: rgba(10,11,19,.96);
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center;
+      padding: 0 22px; gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .player::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg,rgba(124,58,237,.05) 0%,transparent 28%,transparent 72%,rgba(219,39,119,.05) 100%);
+      pointer-events: none;
+    }
+
+    /* Thin progress bar at very top of player */
+    .prog-line {
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px; background: rgba(255,255,255,.07);
+    }
+    .prog-line-fill {
+      height: 100%; width: 40%;
+      background: linear-gradient(90deg,var(--purple-light),var(--pink-light));
+      border-radius: 0 2px 2px 0;
+      position: relative;
+    }
+    .prog-line-fill::after {
+      content: '';
+      width: 8px; height: 8px; background: white; border-radius: 50%;
+      position: absolute; right: -4px; top: 50%; transform: translateY(-50%);
+      box-shadow: 0 0 6px rgba(167,139,250,.9);
+    }
+
+    /* Now playing */
+    .now-playing {
+      display: flex; align-items: center; gap: 13px;
+      flex: 1; min-width: 200px;
+    }
+    .np-art {
+      width: 50px; height: 50px; border-radius: var(--r-md);
+      flex-shrink: 0; position: relative; overflow: hidden;
+      box-shadow: 0 0 18px rgba(124,58,237,.32);
+    }
+    .np-title { font-size: 13.5px; font-weight: 600; }
+    .np-artist { font-size: 12px; color: var(--text-2); margin-top: 3px; }
+    .heart-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-3); padding: 4px;
+      transition: var(--t); flex-shrink: 0;
+    }
+    .heart-btn:hover { color: var(--pink-light); transform: scale(1.15); }
+    .heart-btn.liked { color: var(--pink-light); }
+
+    /* Controls */
+    .controls {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 8px;
+      flex: 1.4;
+    }
+    .ctrl-row { display: flex; align-items: center; gap: 18px; }
+    .ctrl-btn {
+      background: none; border: none;
+      color: var(--text-2); cursor: pointer;
+      display: flex; padding: 3px;
+      transition: var(--t);
+    }
+    .ctrl-btn:hover { color: var(--text-1); transform: scale(1.12); }
+    .ctrl-btn.active { color: var(--purple-light); }
+    .play-btn {
+      width: 42px; height: 42px;
+      background: white; border: none; border-radius: var(--r-full);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: var(--t);
+      box-shadow: 0 0 22px rgba(255,255,255,.18);
+    }
+    .play-btn:hover { transform: scale(1.07); box-shadow: 0 0 32px rgba(255,255,255,.28); }
+    .time-row {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; max-width: 440px;
+    }
+    .time-txt { font-size: 11px; font-weight: 500; color: var(--text-3); min-width: 32px; text-align: center; }
+    .time-bar {
+      flex: 1; height: 4px; background: rgba(255,255,255,.10);
+      border-radius: var(--r-full); cursor: pointer; position: relative;
+    }
+    .time-fill {
+      height: 100%; width: 39%;
+      background: linear-gradient(90deg,var(--purple-light),var(--blue-light));
+      border-radius: var(--r-full); position: relative;
+    }
+    .time-fill::after {
+      content: '';
+      width: 12px; height: 12px; background: white; border-radius: 50%;
+      position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+      box-shadow: 0 0 8px rgba(167,139,250,.85);
+    }
+    .time-bar:hover .time-fill { background: linear-gradient(90deg,#C4B5FD,#93C5FD); }
+
+    /* Waveform visualization */
+    .waveform {
+      display: flex; align-items: center; gap: 2px;
+      height: 26px; padding: 0 6px;
+    }
+    .wv-bar {
+      width: 2px; border-radius: 2px;
+      background: rgba(167,139,250,.45);
+      animation: wv 1.4s ease-in-out infinite;
+    }
+    .wv-bar.played { background: rgba(167,139,250,.9); }
+    @keyframes wv {
+      0%,100% { transform: scaleY(.4); }
+      50%      { transform: scaleY(1); }
+    }
+
+    /* Extra controls */
+    .extras {
+      display: flex; align-items: center; gap: 9px;
+      flex: 1; justify-content: flex-end;
+    }
+    .vol-bar {
+      width: 86px; height: 4px;
+      background: rgba(255,255,255,.10);
+      border-radius: var(--r-full); cursor: pointer; position: relative;
+    }
+    .vol-fill {
+      height: 100%; width: 68%;
+      background: rgba(255,255,255,.55);
+      border-radius: var(--r-full);
+    }
+
+    /* ══════════════════════════════════════════════════════
+       ARTWORK GRADIENTS
+    ══════════════════════════════════════════════════════ */
+    /* Mix artworks */
+    .art-mix1 { background: linear-gradient(145deg,#0c3547 0%,#0a4560 40%,#00b4d8 100%); }
+    .art-mix2 { background: linear-gradient(145deg,#581c87 0%,#db2777 60%,#f59e0b 100%); }
+    .art-mix3 { background: linear-gradient(145deg,#1e3a5f 0%,#1e40af 55%,#1d4ed8 100%); }
+    .art-mix4 { background: linear-gradient(145deg,#78350f 0%,#d97706 55%,#fef3c7 100%); }
+    /* Mix glow colors */
+    .glow-cyan  { background: rgba(0,180,216,.25); filter: blur(14px); }
+    .glow-pink  { background: rgba(219,39,119,.25); filter: blur(14px); }
+    .glow-blue  { background: rgba(29,78,216,.25);  filter: blur(14px); }
+    .glow-amber { background: rgba(217,119,6,.25);  filter: blur(14px); }
+
+    /* Album artworks */
+    .art-a1 { background: linear-gradient(150deg,#0a1628 0%,#162040 50%,#0f3060 100%); }
+    .art-a2 { background: linear-gradient(150deg,#1a1a1a 0%,#303030 60%,#555 100%); }
+    .art-a3 { background: linear-gradient(150deg,#0d0a20 0%,#1a1030 55%,#1a0845 100%); }
+    .art-a4 { background: linear-gradient(150deg,#111 0%,#333 50%,#777 100%); }
+    .art-a5 { background: linear-gradient(150deg,#2d0510 0%,#8b0a1e 55%,#c0392b 100%); }
+
+    /* Featured artworks */
+    .art-f1 { background: linear-gradient(135deg,#0f2027 0%,#203a43 55%,#2c5364 100%); }
+    .art-f2 { background: linear-gradient(135deg,#12012f 0%,#3b0764 55%,#6d28d9 100%); }
+    .art-f3 { background: linear-gradient(135deg,#831843 0%,#be185d 55%,#ec4899 100%); }
+    .art-f4 { background: linear-gradient(135deg,#052e16 0%,#166534 55%,#4ade80 100%); }
+
+    /* Playlist thumbnails */
+    .pl-1 { background: linear-gradient(135deg,#134e5e,#71b280); }
+    .pl-2 { background: linear-gradient(135deg,#b45309,#fcd34d); }
+    .pl-3 { background: linear-gradient(135deg,#7f1d1d,#f87171); }
+    .pl-4 { background: linear-gradient(135deg,#1e3a5f,#3b82f6); }
+    .pl-5 { background: linear-gradient(135deg,#1e1b4b,#7c3aed); }
+
+    /* Track thumbnails */
+    .th-1 { background: linear-gradient(135deg,#1a1a2e,#0f3060); }
+    .th-2 { background: linear-gradient(135deg,#1c1917,#44403c); }
+    .th-3 { background: linear-gradient(135deg,#831843,#ec4899); }
+    .th-4 { background: linear-gradient(135deg,#450a0a,#dc2626); }
+    .th-5 { background: linear-gradient(135deg,#052e16,#16a34a); }
+    .th-6 { background: linear-gradient(135deg,#1e1b4b,#4f46e5); }
+
+    /* Radar hero bg */
+    .art-radar { background: linear-gradient(135deg,#2e1065 0%,#6d28d9 40%,#db2777 75%,#f97316 100%); }
+
+    /* Now playing art */
+    .art-np { background: linear-gradient(150deg,#0a1628,#162040,#0f3060); }
+
+    /* ── UTILITIES ──────────────────────────────────────── */
+    .abs-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+  </style>
 </head>
 <body>
-    <h1>Tic Tac Toe</h1>
+<div class="app">
 
-    <div class="scoreboard">
-        <span class="x-score">X: <strong id="x-score">0</strong></span>
-        <span class="draw-score">Draw: <strong id="draw-score">0</strong></span>
-        <span class="o-score">O: <strong id="o-score">0</strong></span>
+  <!-- ══════════════════════════════════════
+       LEFT SIDEBAR
+  ══════════════════════════════════════ -->
+  <aside class="sidebar">
+
+    <div class="logo">
+      <div class="logo-icon">
+        <!-- Music note / pulse icon -->
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M9 18V5l12-2v13" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="6" cy="18" r="3" fill="white"/>
+          <circle cx="18" cy="16" r="3" fill="white"/>
+        </svg>
+      </div>
+      <span class="logo-text">Pulse</span>
     </div>
 
-    <div class="status" id="status">X's turn</div>
+    <nav class="nav-main">
+      <a class="nav-item active" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        Home
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Search
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Library
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Create Playlist
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        Liked Songs
+      </a>
+    </nav>
 
-    <div class="board" id="board">
-        <div class="cell" data-index="0"></div>
-        <div class="cell" data-index="1"></div>
-        <div class="cell" data-index="2"></div>
-        <div class="cell" data-index="3"></div>
-        <div class="cell" data-index="4"></div>
-        <div class="cell" data-index="5"></div>
-        <div class="cell" data-index="6"></div>
-        <div class="cell" data-index="7"></div>
-        <div class="cell" data-index="8"></div>
+    <div class="playlists-section">
+      <div class="section-label">
+        Playlists
+        <button aria-label="Add playlist">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb pl-1"></div>
+        <div><div class="playlist-name">Chill Vibes</div><div class="playlist-count">32 songs</div></div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb pl-2"></div>
+        <div><div class="playlist-name">Workout Mix</div><div class="playlist-count">45 songs</div></div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb pl-3"></div>
+        <div><div class="playlist-name">Road Trip</div><div class="playlist-count">28 songs</div></div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb pl-4"></div>
+        <div><div class="playlist-name">Focus Flow</div><div class="playlist-count">51 songs</div></div>
+      </div>
+      <div class="playlist-item">
+        <div class="playlist-thumb pl-5"></div>
+        <div><div class="playlist-name">Party Hits</div><div class="playlist-count">36 songs</div></div>
+      </div>
     </div>
 
-    <button class="restart-btn" id="restart">New Game</button>
+    <button class="install-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Install App
+    </button>
+  </aside>
 
-    <script>
-        const cells = document.querySelectorAll('.cell');
-        const status = document.getElementById('status');
-        const restartBtn = document.getElementById('restart');
-        const scoreEls = {
-            X: document.getElementById('x-score'),
-            O: document.getElementById('o-score'),
-            draw: document.getElementById('draw-score')
-        };
+  <!-- ══════════════════════════════════════
+       MAIN AREA
+  ══════════════════════════════════════ -->
+  <div class="main-area">
 
-        const WINS = [
-            [0,1,2],[3,4,5],[6,7,8],
-            [0,3,6],[1,4,7],[2,5,8],
-            [0,4,8],[2,4,6]
-        ];
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" type="text" placeholder="Artists, songs, albums or podcasts">
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </button>
+        <button class="icon-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <div class="user-pill">
+          <div class="avatar">AM</div>
+          <span class="user-name">Alex Morgan</span>
+          <svg class="chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+    </header>
 
-        let board = Array(9).fill('');
-        let currentPlayer = 'X';
-        let gameOver = false;
-        let scores = { X: 0, O: 0, draw: 0 };
+    <!-- Scrollable Content -->
+    <main class="content">
 
-        function handleClick(e) {
-            const i = +e.target.dataset.index;
-            if (board[i] || gameOver) return;
+      <h1 class="hero-title">Good evening, Alex</h1>
 
-            board[i] = currentPlayer;
-            e.target.textContent = currentPlayer;
-            e.target.classList.add('taken', currentPlayer.toLowerCase());
+      <!-- Mood Pills -->
+      <div class="mood-row">
+        <div class="mood-pill pill-chill active">
+          <span class="mood-icon">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </span>
+          Chill
+        </div>
+        <div class="mood-pill pill-work">
+          <span class="mood-icon">⚡</span>
+          Workout
+        </div>
+        <div class="mood-pill pill-party">
+          <span class="mood-icon">🎉</span>
+          Party
+        </div>
+        <div class="mood-pill pill-focus">
+          <span class="mood-icon">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>
+          </span>
+          Focus
+        </div>
+        <div class="mood-pill pill-romance">
+          <span class="mood-icon">❤️</span>
+          Romance
+        </div>
+        <div class="mood-pill pill-happy">
+          <span class="mood-icon">☀️</span>
+          Happy
+        </div>
+        <div class="mood-pill pill-sad">
+          <span class="mood-icon">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </span>
+          Sad
+        </div>
+      </div>
 
-            const winCombo = checkWin(currentPlayer);
-            if (winCombo) {
-                gameOver = true;
-                status.textContent = `${currentPlayer} wins!`;
-                scores[currentPlayer]++;
-                scoreEls[currentPlayer].textContent = scores[currentPlayer];
-                winCombo.forEach(idx => cells[idx].classList.add('win'));
-                return;
-            }
+      <!-- Made For You -->
+      <div class="sec-head">
+        <h2 class="sec-title">Made for you</h2>
+        <span class="see-all">See all</span>
+      </div>
+      <div class="mix-grid">
 
-            if (board.every(c => c)) {
-                gameOver = true;
-                status.textContent = "It's a draw!";
-                scores.draw++;
-                scoreEls.draw.textContent = scores.draw;
-                return;
-            }
+        <!-- Daily Mix 1 – Cyan/Teal -->
+        <div class="mix-card" style="box-shadow:0 6px 38px rgba(0,180,216,.14)">
+          <div class="mix-art art-mix1">
+            <svg class="abs-fill" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+              <defs><filter id="gf1"><feGaussianBlur stdDeviation="10"/></filter></defs>
+              <ellipse cx="150" cy="200" rx="200" ry="110" fill="rgba(0,180,216,.3)" filter="url(#gf1)"/>
+              <ellipse cx="60"  cy="80"  rx="120" ry="80"  fill="rgba(0,120,200,.25)" filter="url(#gf1)"/>
+              <path d="M0 160 Q75 90 150 160 Q225 230 300 160" stroke="rgba(255,255,255,.28)" stroke-width="2" fill="none"/>
+              <path d="M0 190 Q80 120 160 190 Q240 260 300 190" stroke="rgba(0,210,255,.35)" stroke-width="1.8" fill="none"/>
+              <path d="M0 130 Q60 60  130 130 Q200 200 300 130" stroke="rgba(255,255,255,.16)" stroke-width="1.5" fill="none"/>
+              <path d="M0 110 Q90 40  180 110 Q250 170 300 110" stroke="rgba(100,220,255,.3)" stroke-width="2.2" fill="none"/>
+              <circle cx="220" cy="60" r="55" fill="rgba(0,200,230,.12)" filter="url(#gf1)"/>
+            </svg>
+          </div>
+          <div class="mix-overlay"></div>
+          <div class="mix-glow glow-cyan"></div>
+          <div class="mix-body">
+            <div class="mix-title">Daily Mix 1</div>
+            <div class="mix-desc">Taylor Swift, The Weeknd, Drake and more</div>
+          </div>
+        </div>
 
-            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-            status.textContent = `${currentPlayer}'s turn`;
-        }
+        <!-- Daily Mix 2 – Purple/Pink/Amber -->
+        <div class="mix-card" style="box-shadow:0 6px 38px rgba(219,39,119,.14)">
+          <div class="mix-art art-mix2">
+            <svg class="abs-fill" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+              <defs><filter id="gf2"><feGaussianBlur stdDeviation="12"/></filter></defs>
+              <ellipse cx="90"  cy="140" rx="160" ry="110" fill="rgba(219,39,119,.35)" filter="url(#gf2)"/>
+              <ellipse cx="220" cy="120" rx="130" ry="90"  fill="rgba(245,158,11,.28)" filter="url(#gf2)"/>
+              <path d="M0 130 Q100 50 200 130 Q260 165 300 130" stroke="rgba(255,255,255,.32)" stroke-width="2" fill="none"/>
+              <path d="M0 170 Q100 90 200 170 Q260 205 300 170" stroke="rgba(255,100,200,.42)" stroke-width="1.8" fill="none"/>
+              <path d="M0 95  Q80 15  170 95  Q230 135 300 95"  stroke="rgba(250,200,80,.3)"  stroke-width="2" fill="none"/>
+            </svg>
+          </div>
+          <div class="mix-overlay"></div>
+          <div class="mix-glow glow-pink"></div>
+          <div class="mix-body">
+            <div class="mix-title">Daily Mix 2</div>
+            <div class="mix-desc">Drake, Post Malone and more</div>
+          </div>
+        </div>
 
-        function checkWin(player) {
-            return WINS.find(combo => combo.every(i => board[i] === player)) || null;
-        }
+        <!-- Chill Hits – Deep Blue -->
+        <div class="mix-card" style="box-shadow:0 6px 38px rgba(29,78,216,.14)">
+          <div class="mix-art art-mix3">
+            <svg class="abs-fill" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+              <defs><filter id="gf3"><feGaussianBlur stdDeviation="13"/></filter></defs>
+              <ellipse cx="150" cy="170" rx="210" ry="130" fill="rgba(30,64,175,.45)" filter="url(#gf3)"/>
+              <circle cx="70"  cy="90"  r="75"  fill="rgba(29,78,216,.3)"  filter="url(#gf3)"/>
+              <circle cx="230" cy="70"  r="50"  fill="rgba(96,165,250,.22)" filter="url(#gf3)"/>
+              <path d="M0 155 Q60 85  130 145 Q190 195 260 140 Q280 125 300 140" stroke="rgba(100,160,255,.45)" stroke-width="2.2" fill="none"/>
+              <path d="M0 185 Q80 115 155 175 Q225 225 300 175" stroke="rgba(255,255,255,.18)" stroke-width="1.5" fill="none"/>
+              <path d="M0 120 Q70 50  145 115 Q215 170 300 115" stroke="rgba(147,197,253,.35)" stroke-width="2" fill="none"/>
+            </svg>
+          </div>
+          <div class="mix-overlay"></div>
+          <div class="mix-glow glow-blue"></div>
+          <div class="mix-body">
+            <div class="mix-title">Chill Hits</div>
+            <div class="mix-desc">Kick back and relax with these songs.</div>
+          </div>
+        </div>
 
-        function restart() {
-            board = Array(9).fill('');
-            currentPlayer = 'X';
-            gameOver = false;
-            status.textContent = "X's turn";
-            cells.forEach(cell => {
-                cell.textContent = '';
-                cell.className = 'cell';
-            });
-        }
+        <!-- Feel Good – Warm Amber -->
+        <div class="mix-card" style="box-shadow:0 6px 38px rgba(217,119,6,.14)">
+          <div class="mix-art art-mix4">
+            <svg class="abs-fill" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+              <defs><filter id="gf4"><feGaussianBlur stdDeviation="11"/></filter></defs>
+              <ellipse cx="190" cy="90"  rx="190" ry="120" fill="rgba(251,191,36,.28)" filter="url(#gf4)"/>
+              <ellipse cx="80"  cy="210" rx="150" ry="100" fill="rgba(217,119,6,.38)"  filter="url(#gf4)"/>
+              <circle cx="250" cy="50"  r="70"  fill="rgba(254,240,138,.2)"  filter="url(#gf4)"/>
+              <path d="M0 150 Q80 70  165 140 Q235 195 300 135" stroke="rgba(253,224,71,.55)" stroke-width="2.2" fill="none"/>
+              <path d="M0 185 Q90 105 175 175 Q245 230 300 170" stroke="rgba(255,255,255,.18)" stroke-width="1.5" fill="none"/>
+              <path d="M0 115 Q70 35  155 110 Q225 170 300 110" stroke="rgba(254,240,138,.3)" stroke-width="2" fill="none"/>
+            </svg>
+          </div>
+          <div class="mix-overlay"></div>
+          <div class="mix-glow glow-amber"></div>
+          <div class="mix-body">
+            <div class="mix-title">Feel Good</div>
+            <div class="mix-desc">Happy songs to boost your mood.</div>
+          </div>
+        </div>
 
-        cells.forEach(cell => cell.addEventListener('click', handleClick));
-        restartBtn.addEventListener('click', restart);
-    </script>
+      </div>
+
+      <!-- Recently Played -->
+      <div class="sec-head">
+        <h2 class="sec-title">Recently played</h2>
+        <span class="see-all">See all</span>
+      </div>
+      <div class="album-grid">
+
+        <!-- Save Me -->
+        <div class="album-card">
+          <div class="album-art art-a1">
+            <svg class="abs-fill" viewBox="0 0 200 200">
+              <defs><filter id="ab1"><feGaussianBlur stdDeviation="18"/></filter></defs>
+              <circle cx="100" cy="70"  r="80" fill="#0f3060" filter="url(#ab1)"/>
+              <ellipse cx="100" cy="170" rx="90" ry="50" fill="rgba(0,0,30,.7)" filter="url(#ab1)"/>
+              <path d="M30 120 Q100 55 170 120 L170 200 L30 200 Z" fill="rgba(0,10,50,.75)"/>
+              <circle cx="100" cy="72" r="28" fill="rgba(30,80,150,.4)"/>
+            </svg>
+            <div class="play-overlay"><div class="play-circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div>
+          </div>
+          <div class="album-title-text">Save Me</div>
+          <div class="album-artist-text">The Weeknd</div>
+        </div>
+
+        <!-- ÷ Deluxe -->
+        <div class="album-card">
+          <div class="album-art art-a2">
+            <svg class="abs-fill" viewBox="0 0 200 200">
+              <rect width="200" height="200" fill="#1e1e1e"/>
+              <circle cx="100" cy="100" r="65" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2"/>
+              <circle cx="100" cy="100" r="45" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/>
+              <line x1="58" y1="100" x2="142" y2="100" stroke="rgba(255,255,255,.28)" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="100" cy="74" r="7" fill="rgba(255,255,255,.28)"/>
+              <circle cx="100" cy="126" r="7" fill="rgba(255,255,255,.28)"/>
+            </svg>
+            <div class="play-overlay"><div class="play-circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div>
+          </div>
+          <div class="album-title-text">÷ (Deluxe)</div>
+          <div class="album-artist-text">Ed Sheeran</div>
+        </div>
+
+        <!-- Starboy -->
+        <div class="album-card">
+          <div class="album-art art-a3">
+            <svg class="abs-fill" viewBox="0 0 200 200">
+              <defs><filter id="ab3"><feGaussianBlur stdDeviation="14"/></filter></defs>
+              <rect width="200" height="200" fill="#0d0221"/>
+              <circle cx="100" cy="100" r="85" fill="#1a1045" filter="url(#ab3)"/>
+              <polygon points="100,28 120,80 176,80 130,113 148,166 100,133 52,166 70,113 24,80 80,80" fill="rgba(140,80,220,.28)" filter="url(#ab3)"/>
+              <polygon points="100,50 115,90 158,90 124,112 138,154 100,130 62,154 76,112 42,90 85,90" fill="rgba(180,120,255,.15)"/>
+            </svg>
+            <div class="play-overlay"><div class="play-circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div>
+          </div>
+          <div class="album-title-text">Starboy</div>
+          <div class="album-artist-text">The Weeknd</div>
+        </div>
+
+        <!-- Greatest Hits -->
+        <div class="album-card">
+          <div class="album-art art-a4">
+            <svg class="abs-fill" viewBox="0 0 200 200">
+              <rect width="200" height="200" fill="#111"/>
+              <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(200,200,200,.16)" stroke-width="1.5"/>
+              <circle cx="100" cy="100" r="52" fill="none" stroke="rgba(200,200,200,.12)" stroke-width="1.2"/>
+              <circle cx="100" cy="100" r="34" fill="none" stroke="rgba(200,200,200,.09)" stroke-width="1"/>
+              <circle cx="100" cy="100" r="10" fill="rgba(255,255,255,.35)"/>
+              <circle cx="100" cy="100" r="4"  fill="rgba(255,255,255,.55)"/>
+            </svg>
+            <div class="play-overlay"><div class="play-circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div>
+          </div>
+          <div class="album-title-text">Greatest Hits</div>
+          <div class="album-artist-text">Queen</div>
+        </div>
+
+        <!-- Paint The Town Red -->
+        <div class="album-card">
+          <div class="album-art art-a5">
+            <svg class="abs-fill" viewBox="0 0 200 200">
+              <defs><filter id="ab5"><feGaussianBlur stdDeviation="15"/></filter></defs>
+              <rect width="200" height="200" fill="#1a020a"/>
+              <circle cx="100" cy="85"  r="88" fill="#8b0a1e" filter="url(#ab5)"/>
+              <ellipse cx="100" cy="168" rx="95" ry="55" fill="#4a0012" filter="url(#ab5)"/>
+              <circle cx="140" cy="50"  r="40" fill="rgba(220,50,80,.2)" filter="url(#ab5)"/>
+            </svg>
+            <div class="play-overlay"><div class="play-circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div>
+          </div>
+          <div class="album-title-text">Paint The Town Red</div>
+          <div class="album-artist-text">Doja Cat</div>
+        </div>
+
+      </div>
+
+      <!-- Featured Playlists -->
+      <div class="sec-head">
+        <h2 class="sec-title">Featured playlists</h2>
+        <span class="see-all">See all</span>
+      </div>
+      <div class="featured-grid">
+
+        <div class="feat-card art-f1">
+          <svg class="abs-fill" viewBox="0 0 280 175" preserveAspectRatio="xMidYMid slice">
+            <defs><filter id="ff1"><feGaussianBlur stdDeviation="18"/></filter></defs>
+            <circle cx="70"  cy="70"  r="100" fill="#203a43" filter="url(#ff1)"/>
+            <circle cx="210" cy="110" r="85"  fill="#2c5364" filter="url(#ff1)"/>
+            <ellipse cx="140" cy="150" rx="120" ry="60" fill="#0f2027" filter="url(#ff1)"/>
+          </svg>
+          <div class="feat-body"><div class="feat-name">New Music Friday</div></div>
+        </div>
+
+        <div class="feat-card art-f2">
+          <svg class="abs-fill" viewBox="0 0 280 175" preserveAspectRatio="xMidYMid slice">
+            <defs><filter id="ff2"><feGaussianBlur stdDeviation="18"/></filter></defs>
+            <circle cx="140" cy="88"  r="110" fill="#3b0764" filter="url(#ff2)"/>
+            <circle cx="40"  cy="40"  r="65"  fill="#12012f" filter="url(#ff2)"/>
+            <circle cx="230" cy="130" r="70"  fill="#6d28d9" filter="url(#ff2)"/>
+          </svg>
+          <div class="feat-body"><div class="feat-name">Rap Caviar</div></div>
+        </div>
+
+        <div class="feat-card art-f3">
+          <svg class="abs-fill" viewBox="0 0 280 175" preserveAspectRatio="xMidYMid slice">
+            <defs><filter id="ff3"><feGaussianBlur stdDeviation="16"/></filter></defs>
+            <circle cx="90"  cy="88"  r="110" fill="#be185d" filter="url(#ff3)"/>
+            <circle cx="210" cy="55"  r="80"  fill="#831843" filter="url(#ff3)"/>
+            <circle cx="200" cy="140" r="60"  fill="#ec4899" filter="url(#ff3)"/>
+          </svg>
+          <div class="feat-body"><div class="feat-name">Pop Rising</div></div>
+        </div>
+
+        <div class="feat-card art-f4">
+          <svg class="abs-fill" viewBox="0 0 280 175" preserveAspectRatio="xMidYMid slice">
+            <defs><filter id="ff4"><feGaussianBlur stdDeviation="18"/></filter></defs>
+            <circle cx="70"  cy="110" r="100" fill="#166534" filter="url(#ff4)"/>
+            <circle cx="200" cy="70"  r="90"  fill="#4ade80" filter="url(#ff4)"/>
+            <circle cx="140" cy="30"  r="55"  fill="#052e16" filter="url(#ff4)"/>
+          </svg>
+          <div class="feat-body"><div class="feat-name">Alt Chill</div></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       RIGHT SIDEBAR
+  ══════════════════════════════════════ -->
+  <aside class="right-sidebar">
+
+    <!-- Release Radar Hero -->
+    <div class="radar-hero">
+      <div class="radar-art art-radar">
+        <svg class="abs-fill" viewBox="0 0 280 192" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="rfb"><feGaussianBlur stdDeviation="16"/></filter>
+            <linearGradient id="rgl" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%"   stop-color="#7c3aed" stop-opacity=".75"/>
+              <stop offset="100%" stop-color="#ec4899" stop-opacity=".75"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="80"  cy="60"  rx="130" ry="90"  fill="url(#rgl)"             filter="url(#rfb)"/>
+          <ellipse cx="210" cy="140" rx="110" ry="75"  fill="rgba(249,115,22,.35)"  filter="url(#rfb)"/>
+          <circle  cx="200" cy="40"  r="55"             fill="rgba(244,114,182,.3)" filter="url(#rfb)"/>
+          <path d="M0 90  Q70 25  140 90  Q210 155 280 90"  stroke="rgba(255,255,255,.3)" stroke-width="2" fill="none"/>
+          <path d="M0 120 Q80 55  150 120 Q220 185 280 120" stroke="rgba(255,255,255,.18)" stroke-width="1.5" fill="none"/>
+          <path d="M0 60  Q60 -5  130 60  Q200 125 280 60"  stroke="rgba(216,180,254,.4)" stroke-width="1.8" fill="none"/>
+        </svg>
+      </div>
+      <div class="radar-overlay"></div>
+      <div class="radar-body">
+        <div class="radar-title">Release<br>Radar</div>
+        <div class="radar-desc">Catch all the latest music from artists you follow.</div>
+      </div>
+    </div>
+
+    <!-- Track list -->
+    <div class="radar-tracks">
+
+      <div class="radar-track">
+        <div class="track-thumb th-1">
+          <svg width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="6" fill="#0f3060"/><circle cx="19" cy="14" r="9" fill="rgba(30,80,150,.45)"/></svg>
+        </div>
+        <div class="track-info">
+          <div class="track-name">Save Me</div>
+          <div class="track-artist">The Weeknd</div>
+        </div>
+        <div class="track-actions">
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+        </div>
+      </div>
+
+      <div class="radar-track">
+        <div class="track-thumb th-2">
+          <svg width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="6" fill="#303030"/><rect x="9" y="14" width="20" height="2" rx="1" fill="rgba(255,255,255,.28)"/><rect x="13" y="20" width="12" height="2" rx="1" fill="rgba(255,255,255,.18)"/></svg>
+        </div>
+        <div class="track-info">
+          <div class="track-name">Houdini <span class="explicit">E</span></div>
+          <div class="track-artist">Eminem</div>
+        </div>
+        <div class="track-actions">
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+        </div>
+      </div>
+
+      <div class="radar-track">
+        <div class="track-thumb th-3">
+          <svg width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="6" fill="#831843"/><circle cx="19" cy="19" r="8" fill="rgba(255,255,255,.1)"/></svg>
+        </div>
+        <div class="track-info">
+          <div class="track-name">Flowers</div>
+          <div class="track-artist">Miley Cyrus</div>
+        </div>
+        <div class="track-actions">
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+        </div>
+      </div>
+
+      <div class="radar-track">
+        <div class="track-thumb th-4">
+          <svg width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="6" fill="#7f1d1d"/><circle cx="19" cy="19" r="8" fill="rgba(255,100,100,.18)"/></svg>
+        </div>
+        <div class="track-info">
+          <div class="track-name">Paint The Town Red <span class="explicit">E</span></div>
+          <div class="track-artist">Doja Cat</div>
+        </div>
+        <div class="track-actions">
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+        </div>
+      </div>
+
+      <div class="radar-track">
+        <div class="track-thumb th-5">
+          <svg width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="6" fill="#052e16"/><circle cx="19" cy="19" r="8" fill="rgba(74,222,128,.15)"/></svg>
+        </div>
+        <div class="track-info">
+          <div class="track-name">greedy</div>
+          <div class="track-artist">Tate McRae</div>
+        </div>
+        <div class="track-actions">
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+        </div>
+      </div>
+
+      <div class="radar-track">
+        <div class="track-thumb th-6">
+          <svg width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="6" fill="#1e1b4b"/><circle cx="19" cy="19" r="8" fill="rgba(167,139,250,.18)"/></svg>
+        </div>
+        <div class="track-info">
+          <div class="track-name">Meltdown <span class="explicit">E</span></div>
+          <div class="track-artist">Travis Scott</div>
+        </div>
+        <div class="track-actions">
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+          <button class="tact-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="view-playlist">View full playlist</div>
+  </aside>
+
+  <!-- ══════════════════════════════════════
+       BOTTOM PLAYER
+  ══════════════════════════════════════ -->
+  <div class="player">
+    <div class="prog-line"><div class="prog-line-fill"></div></div>
+
+    <!-- Now Playing -->
+    <div class="now-playing">
+      <div class="np-art art-np">
+        <svg class="abs-fill" viewBox="0 0 50 50">
+          <rect width="50" height="50" fill="#0f3060"/>
+          <circle cx="25" cy="20" r="18" fill="rgba(20,80,160,.45)"/>
+          <ellipse cx="25" cy="40" rx="24" ry="14" fill="rgba(0,0,40,.7)"/>
+        </svg>
+      </div>
+      <div>
+        <div class="np-title">Save Me</div>
+        <div class="np-artist">The Weeknd</div>
+      </div>
+      <button class="heart-btn liked" id="heartBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#F472B6" stroke="#F472B6" stroke-width="2">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Playback Controls -->
+    <div class="controls">
+      <div class="ctrl-row">
+        <button class="ctrl-btn" title="Shuffle">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+        </button>
+        <button class="ctrl-btn" title="Previous">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+        </button>
+        <button class="play-btn" id="playBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="#06070B"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+        <button class="ctrl-btn" title="Next">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+        <button class="ctrl-btn" title="Repeat">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+      </div>
+      <div class="time-row">
+        <span class="time-txt">1:23</span>
+        <!-- Waveform visualization -->
+        <div class="waveform" id="waveform"></div>
+        <div class="time-bar" id="timeBar">
+          <div class="time-fill" id="timeFill"></div>
+        </div>
+        <span class="time-txt">3:35</span>
+      </div>
+    </div>
+
+    <!-- Extra Controls -->
+    <div class="extras">
+      <button class="ctrl-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </button>
+      <button class="ctrl-btn active">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+      </button>
+      <button class="ctrl-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+      <div class="vol-bar" id="volBar">
+        <div class="vol-fill" id="volFill"></div>
+      </div>
+      <button class="ctrl-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+
+  /* ── Waveform bars ─────────────────────────────── */
+  const wf = document.getElementById('waveform');
+  const heights = [6,10,14,18,22,16,12,20,26,18,14,22,10,16,24,18,12,20,14,8,18,22,16,12,10];
+  const playedCount = 10;
+  heights.forEach((h, i) => {
+    const b = document.createElement('div');
+    b.className = 'wv-bar' + (i < playedCount ? ' played' : '');
+    b.style.cssText = `height:${h}px;animation-delay:${(i * 0.07).toFixed(2)}s`;
+    wf.appendChild(b);
+  });
+
+  /* ── Mood pills ────────────────────────────────── */
+  document.querySelectorAll('.mood-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('.mood-pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+    });
+  });
+
+  /* ── Nav items ─────────────────────────────────── */
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', e => {
+      e.preventDefault();
+      document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+
+  /* ── Heart toggle ──────────────────────────────── */
+  const heartBtn = document.getElementById('heartBtn');
+  heartBtn.addEventListener('click', () => {
+    const liked = heartBtn.classList.toggle('liked');
+    const svg = heartBtn.querySelector('svg');
+    svg.setAttribute('fill', liked ? '#F472B6' : 'none');
+    svg.setAttribute('stroke', liked ? '#F472B6' : 'currentColor');
+  });
+
+  /* ── Play / Pause ──────────────────────────────── */
+  const playBtn = document.getElementById('playBtn');
+  let playing = true;
+  playBtn.addEventListener('click', () => {
+    playing = !playing;
+    playBtn.innerHTML = playing
+      ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="#06070B"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+      : '<svg width="17" height="17" viewBox="0 0 24 24" fill="#06070B"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+  });
+
+  /* ── Progress bar scrub ────────────────────────── */
+  const timeBar  = document.getElementById('timeBar');
+  const timeFill = document.getElementById('timeFill');
+  timeBar.addEventListener('click', e => {
+    const r = timeBar.getBoundingClientRect();
+    timeFill.style.width = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)) + '%';
+  });
+
+  /* ── Volume scrub ──────────────────────────────── */
+  const volBar  = document.getElementById('volBar');
+  const volFill = document.getElementById('volFill');
+  volBar.addEventListener('click', e => {
+    const r = volBar.getBoundingClientRect();
+    volFill.style.width = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)) + '%';
+  });
+
+})();
+</script>
 </body>
 </html>
